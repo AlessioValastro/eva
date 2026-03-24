@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>E.V.A. — Electronic Vital Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green:#10B981;--green-bg:rgba(16,185,129,0.10);--green-border:rgba(16,185,129,0.28);
+  --yellow:#F59E0B;--yellow-bg:rgba(245,158,11,0.10);--yellow-border:rgba(245,158,11,0.28);
+  --red:#EF4444;--red-bg:rgba(239,68,68,0.10);--red-border:rgba(239,68,68,0.28);
+  --blue:#3B82F6;--blue-bg:rgba(59,130,246,0.10);--blue-border:rgba(59,130,246,0.28);
+  --violet:#8B5CF6;--violet-bg:rgba(139,92,246,0.10);
+}
+[data-theme="dark"]{
+  --bg:#06090F;--surface:#0D1220;--card:#111827;--card-hover:#161F2E;
+  --border:rgba(255,255,255,0.07);--border-strong:rgba(255,255,255,0.13);
+  --text-1:#F1F5F9;--text-2:#94A3B8;--text-3:#475569;
+  --topbar:rgba(6,9,15,0.92);--sparkline-fill-opacity:0.25;
+}
+[data-theme="light"]{
+  --bg:#EEF2F7;--surface:#E3E9F2;--card:#FFFFFF;--card-hover:#F8FAFC;
+  --border:rgba(0,0,0,0.07);--border-strong:rgba(0,0,0,0.14);
+  --text-1:#0F172A;--text-2:#475569;--text-3:#94A3B8;
+  --topbar:rgba(238,242,247,0.94);--sparkline-fill-opacity:0.18;
+}
+body{font-family:'IBM Plex Sans',system-ui,sans-serif;background:var(--bg);color:var(--text-1);min-height:100vh;-webkit-font-smoothing:antialiased;overflow-x:hidden;transition:background 0.25s,color 0.25s}
+
+/* ===== TOPBAR ===== */
+.topbar{position:sticky;top:0;z-index:200;background:var(--topbar);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-bottom:1px solid var(--border);height:58px;padding:0 20px;display:flex;align-items:center;justify-content:space-between}
+.tb-left{display:flex;align-items:center;gap:14px}
+.eva-mark{display:flex;align-items:center;gap:9px}
+.eva-hex{width:34px;height:34px;background:linear-gradient(140deg,#10B981,#059669);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.eva-wordmark{font-size:16px;font-weight:700;letter-spacing:-0.4px}
+.eva-wordmark span{color:var(--green)}
+.ward-tag{background:var(--surface);border:1px solid var(--border-strong);border-radius:6px;padding:3px 11px;font-size:12px;font-weight:500;color:var(--text-2)}
+.tb-right{display:flex;align-items:center;gap:10px}
+.clock{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:500;color:var(--text-2);letter-spacing:0.5px;min-width:72px;text-align:right}
+.icon-btn{width:36px;height:36px;border-radius:9px;border:1px solid var(--border-strong);background:var(--card);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;transition:background 0.15s;color:var(--text-2)}
+.icon-btn:hover{background:var(--card-hover);color:var(--text-1)}
+
+/* ===== LAYOUT ===== */
+.main{padding:18px 20px 48px;max-width:1100px;margin:0 auto}
+.view{display:none}.view.active{display:block}
+.view-enter{animation:fadeSlide 0.2s ease}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===== PAGE HEADER ===== */
+.page-hd{margin-bottom:18px}
+.page-hd h1{font-size:22px;font-weight:600;letter-spacing:-0.4px;margin-bottom:3px}
+.page-hd p{font-size:13px;color:var(--text-2)}
+
+/* ===== STATS ROW ===== */
+.stats-row{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.stat-pill{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 14px;display:flex;align-items:center;gap:10px;min-width:90px}
+.stat-n{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;line-height:1}
+.stat-lbl{font-size:11px;color:var(--text-2);margin-top:2px;line-height:1.3}
+
+/* ===== FILTER TABS ===== */
+.filter-row{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.ftab{padding:6px 13px;border-radius:100px;border:1px solid var(--border-strong);background:var(--card);color:var(--text-2);font-size:13px;font-weight:500;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;gap:6px;font-family:'IBM Plex Sans',sans-serif}
+.ftab:hover{background:var(--card-hover);color:var(--text-1)}
+.ftab.active{background:var(--text-1);color:var(--bg);border-color:transparent}
+.ftab .cnt{font-size:11px;padding:1px 7px;border-radius:100px;background:rgba(128,128,128,0.18)}
+.ftab.active .cnt{background:rgba(0,0,0,0.18)}
+.fdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+/* ===== PATIENT GRID ===== */
+.pt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:11px}
+
+/* ===== PATIENT CARD ===== */
+.pt-card{background:var(--card);border-radius:14px;border:1px solid var(--border);padding:15px 16px;cursor:pointer;transition:transform 0.18s,background 0.15s,border-color 0.15s;position:relative;overflow:hidden}
+.pt-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:14px 14px 0 0}
+.pt-card.s-green::before{background:var(--green)}
+.pt-card.s-yellow::before{background:var(--yellow)}
+.pt-card.s-red::before{background:var(--red);animation:none}
+.pt-card.s-red{border-color:var(--red-border)}
+.pt-card.s-yellow{border-color:var(--yellow-border)}
+.pt-card:hover{background:var(--card-hover);transform:translateY(-2px);border-color:var(--border-strong)}
+.pt-card.s-red:hover{border-color:var(--red-border)}
+
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:11px}
+.card-bedid{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.9px;color:var(--text-3);margin-bottom:2px}
+.card-name{font-size:15px;font-weight:600;letter-spacing:-0.2px}
+.card-age{font-size:12px;color:var(--text-2);margin-top:1px}
+
+.tbadge{display:flex;align-items:center;gap:5px;padding:4px 9px;border-radius:7px;font-size:12px;font-weight:600;flex-shrink:0}
+.tbadge.green{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.tbadge.yellow{background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-border)}
+.tbadge.red{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
+.tdot{width:7px;height:7px;border-radius:50%}
+.tbadge.green .tdot{background:var(--green)}
+.tbadge.yellow .tdot{background:var(--yellow)}
+.tbadge.red .tdot{background:var(--red);animation:throb 1.4s ease-in-out infinite}
+@keyframes throb{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.45;transform:scale(1.4)}}
+
+.card-vitals{display:flex;gap:6px;margin-top:11px}
+.mv{flex:1;background:var(--surface);border-radius:7px;padding:7px 6px;text-align:center}
+.mv-lbl{font-size:9px;text-transform:uppercase;letter-spacing:0.6px;color:var(--text-3);margin-bottom:2px}
+.mv-val{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:500;line-height:1.2}
+.mv-unit{font-size:9px;color:var(--text-3);margin-top:1px}
+
+.card-foot{display:flex;justify-content:space-between;align-items:center;margin-top:9px}
+.lupd{font-size:11px;color:var(--text-3)}
+.live-ind{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:500;color:var(--green)}
+.live-ind::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse-live 2.2s ease-in-out infinite}
+@keyframes pulse-live{0%,100%{opacity:1}55%{opacity:0.2}}
+
+/* ===== BACK BUTTON ===== */
+.back-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;border:1px solid var(--border-strong);background:var(--card);color:var(--text-2);font-size:13px;font-weight:500;cursor:pointer;margin-bottom:18px;transition:all 0.15s;font-family:'IBM Plex Sans',sans-serif}
+.back-btn:hover{background:var(--card-hover);color:var(--text-1)}
+
+/* ===== DETAIL HEADER ===== */
+.det-header{background:var(--card);border-radius:16px;border:1px solid var(--border);padding:18px 22px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
+.dh-left{display:flex;align-items:center;gap:14px}
+.pt-avatar{width:50px;height:50px;border-radius:12px;background:var(--blue-bg);border:1px solid var(--blue-border);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;color:var(--blue);flex-shrink:0}
+.det-name{font-size:21px;font-weight:700;letter-spacing:-0.5px}
+.det-meta{display:flex;gap:10px;margin-top:5px;flex-wrap:wrap;align-items:center}
+.mchip{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text-2)}
+.nfctag{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-3);background:var(--surface);padding:3px 8px;border-radius:5px;border:1px solid var(--border)}
+
+.triage-lg{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 18px;border-radius:12px;min-width:90px;text-align:center}
+.triage-lg.green{background:var(--green-bg);border:1px solid var(--green-border)}
+.triage-lg.yellow{background:var(--yellow-bg);border:1px solid var(--yellow-border)}
+.triage-lg.red{background:var(--red-bg);border:1px solid var(--red-border)}
+.triage-sub{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:0.9px;margin-bottom:1px}
+.triage-lg.green .triage-sub{color:var(--green)}.triage-lg.yellow .triage-sub{color:var(--yellow)}.triage-lg.red .triage-sub{color:var(--red)}
+.triage-num{font-family:'IBM Plex Mono',monospace;font-size:30px;font-weight:700;line-height:1}
+.triage-lg.green .triage-num{color:var(--green)}.triage-lg.yellow .triage-num{color:var(--yellow)}.triage-lg.red .triage-num{color:var(--red)}
+.triage-txt{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.7px;margin-top:2px}
+.triage-lg.green .triage-txt{color:var(--green)}.triage-lg.yellow .triage-txt{color:var(--yellow)}.triage-lg.red .triage-txt{color:var(--red)}
+
+/* ===== VITALS GRID ===== */
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:13px}
+@media(max-width:580px){.vgrid{grid-template-columns:1fr}}
+.vcell{background:var(--card);border-radius:14px;border:1px solid var(--border);padding:16px 18px}
+.vc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.vc-title{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.9px;color:var(--text-3)}
+.vstatus{font-size:11px;padding:2px 8px;border-radius:5px;font-weight:600}
+.vstatus.ok{background:var(--green-bg);color:var(--green)}
+.vstatus.warn{background:var(--yellow-bg);color:var(--yellow)}
+.vstatus.crit{background:var(--red-bg);color:var(--red)}
+
+/* Dual spark layout */
+.dual-sp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sp-label{font-size:11px;color:var(--text-3);margin-bottom:4px}
+.sp-num{font-family:'IBM Plex Mono',monospace;font-size:24px;font-weight:500;line-height:1;margin-bottom:5px}
+.sp-unit{font-size:12px;color:var(--text-2);margin-left:2px}
+.spark-wrap{height:44px;position:relative}
+.spark-wrap svg{width:100%;height:100%}
+.sp-footnote{font-size:10px;color:var(--text-3);text-align:right;margin-top:6px}
+
+/* BP card */
+.bp-disp{display:flex;align-items:baseline;gap:3px;margin-bottom:8px}
+.bp-sys{font-family:'IBM Plex Mono',monospace;font-size:36px;font-weight:500;line-height:1}
+.bp-slash{font-family:'IBM Plex Mono',monospace;font-size:22px;color:var(--text-3);margin:0 1px}
+.bp-dia{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:400;color:var(--text-2)}
+.bp-mmhg{font-size:12px;color:var(--text-2);margin-bottom:4px}
+.bp-desc{font-size:12px;color:var(--text-2);margin-bottom:10px;font-style:italic}
+.bp-bar{display:flex;height:5px;border-radius:3px;overflow:hidden;gap:1px;margin-bottom:4px}
+.bpr{flex:1;border-radius:3px}
+.bpr-low{background:rgba(59,130,246,0.4)}.bpr-norm{flex:2;background:rgba(16,185,129,0.5)}.bpr-high{background:rgba(245,158,11,0.45)}.bpr-crit{background:rgba(239,68,68,0.45)}
+.bp-tick{position:relative;height:8px}
+.bp-tick-mark{position:absolute;width:2px;height:100%;background:var(--text-1);border-radius:1px}
+.bp-foot{font-size:10px;color:var(--text-3);margin-top:8px}
+
+/* GSR */
+.gsr-wrap{height:76px;margin-bottom:6px}
+.gsr-wrap svg{width:100%;height:100%}
+.gsr-foot{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-3)}
+.peak-dot{width:7px;height:7px;border-radius:50%;background:var(--yellow);flex-shrink:0}
+
+/* IMU */
+.imu-badge{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;margin-bottom:10px}
+.imu-badge.rest{background:var(--green-bg);border:1px solid var(--green-border)}
+.imu-badge.moving{background:var(--blue-bg);border:1px solid var(--blue-border)}
+.imu-badge.fall{background:var(--red-bg);border:1px solid var(--red-border)}
+.imu-ico{font-size:22px;flex-shrink:0}
+.imu-info h4{font-size:14px;font-weight:600}
+.imu-badge.rest h4{color:var(--green)}.imu-badge.moving h4{color:var(--blue)}.imu-badge.fall h4{color:var(--red)}
+.imu-info p{font-size:11px;color:var(--text-2);margin-top:1px}
+.imu-graph{height:44px}
+.imu-graph svg{width:100%;height:100%}
+.accel-row{display:flex;gap:6px;margin-top:8px}
+.accel-chip{flex:1;background:var(--surface);border-radius:7px;padding:6px 8px;text-align:center}
+.accel-ax{font-size:9px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px}
+.accel-val{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500}
+
+/* ===== MEDS CARD ===== */
+.meds-card{background:var(--card);border-radius:14px;border:1px solid var(--border);padding:16px 18px;margin-bottom:13px}
+.sec-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-3);margin-bottom:12px}
+.med-list{display:flex;flex-direction:column;gap:7px}
+.med-row{display:flex;align-items:center;gap:11px;padding:9px 12px;background:var(--surface);border-radius:10px;border:1px solid var(--border)}
+.med-row.active{border-color:var(--blue-border);background:var(--blue-bg)}
+.med-ico{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.med-ico.b{background:var(--blue-bg)}.med-ico.g{background:var(--green-bg)}.med-ico.y{background:var(--yellow-bg)}
+.med-info h4{font-size:13px;font-weight:500}
+.med-info p{font-size:11px;color:var(--text-2);margin-top:1px}
+.med-time{margin-left:auto;text-align:right;flex-shrink:0}
+.mt-t{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:500}
+.mt-s{font-size:10px;color:var(--text-3);margin-top:2px}
+
+/* ===== NFC WIDGET ===== */
+.nfc-card{background:var(--card);border-radius:14px;border:1px solid var(--border);padding:22px 20px;text-align:center;margin-bottom:20px}
+.nfc-zone{display:none}
+.nfc-zone.show{display:block}
+.nfc-orbit{position:relative;width:80px;height:80px;margin:0 auto 14px}
+.nfc-core{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.nfc-ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;border-style:solid;border-width:1.5px;animation:nfc-expand 2s ease-out infinite}
+.nfc-ring.r1{width:60px;height:60px;animation-delay:0s}
+.nfc-ring.r2{width:72px;height:72px;animation-delay:0.45s}
+.nfc-ring.r3{width:82px;height:82px;animation-delay:0.9s}
+@keyframes nfc-expand{0%{opacity:0.8;transform:translate(-50%,-50%) scale(0.75)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
+.nfc-h{font-size:15px;font-weight:600;margin-bottom:5px}
+.nfc-sub{font-size:12px;color:var(--text-2);margin-bottom:15px;line-height:1.5}
+.nbtn{padding:9px 20px;border-radius:9px;border:none;font-family:'IBM Plex Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:transform 0.12s,opacity 0.15s}
+.nbtn:active{transform:scale(0.96)}
+.nbtn.primary{background:var(--blue);color:#fff}
+.nbtn.ghost{background:var(--surface);border:1px solid var(--border-strong);color:var(--text-2)}
+.nbtn.success{background:var(--green);color:#fff}
+.confirmed-ico{width:60px;height:60px;border-radius:50%;background:var(--green-bg);border:2px solid var(--green);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 14px;animation:pop 0.3s cubic-bezier(0.175,0.885,0.32,1.275)}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+</style>
+</head>
+<body>
+
+<!-- ===== TOP BAR ===== -->
+<nav class="topbar">
+  <div class="tb-left">
+    <div class="eva-mark">
+      <div class="eva-hex">
+        <svg width="19" height="19" viewBox="0 0 19 19" fill="none">
+          <path d="M9.5 2L17 6.25V12.75L9.5 17L2 12.75V6.25L9.5 2Z" stroke="white" stroke-width="1.4" fill="none"/>
+          <circle cx="9.5" cy="9.5" r="2.2" fill="white"/>
+          <line x1="9.5" y1="5" x2="9.5" y2="7.2" stroke="white" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="9.5" y1="11.8" x2="9.5" y2="14" stroke="white" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="5" y1="9.5" x2="7.2" y2="9.5" stroke="white" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="11.8" y1="9.5" x2="14" y2="9.5" stroke="white" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="eva-wordmark">E.V.<span>A</span>.</span>
+    </div>
+    <span class="ward-tag">Reparto 3B · Cardiologia</span>
+  </div>
+  <div class="tb-right">
+    <span class="clock" id="clock">--:--:--</span>
+    <button class="icon-btn" onclick="toggleTheme()" title="Cambia modalità">
+      <span id="theme-ico">☀️</span>
+    </button>
+  </div>
+</nav>
+
+<main class="main">
+
+<!-- ==================== VISTA 1: WARD OVERVIEW ==================== -->
+<div class="view active view-enter" id="view-ward">
+  <div class="page-hd">
+    <h1>Panoramica Reparto</h1>
+    <p>18 pazienti monitorati · Aggiornamento continuo via bracciale E.V.A.</p>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-pill">
+      <div><div class="stat-n" style="color:var(--text-1)">18</div><div class="stat-lbl">Totale<br>pazienti</div></div>
+    </div>
+    <div class="stat-pill" style="border-color:var(--red-border)">
+      <div><div class="stat-n" style="color:var(--red)">2</div><div class="stat-lbl">Emergenza<br>cEWS ≥ 7</div></div>
+    </div>
+    <div class="stat-pill" style="border-color:var(--yellow-border)">
+      <div><div class="stat-n" style="color:var(--yellow)">3</div><div class="stat-lbl">Attenzione<br>cEWS 4–6</div></div>
+    </div>
+    <div class="stat-pill" style="border-color:var(--green-border)">
+      <div><div class="stat-n" style="color:var(--green)">3</div><div class="stat-lbl">Stabili<br>cEWS 0–3</div></div>
+    </div>
+  </div>
+
+  <div class="filter-row">
+    <button class="ftab active" onclick="filterPt('all',this)">Tutti <span class="cnt">8</span></button>
+    <button class="ftab" onclick="filterPt('red',this)" style="color:var(--red)">
+      <span class="fdot" style="background:var(--red)"></span>Emergenza <span class="cnt" style="background:var(--red-bg);color:var(--red)">2</span>
+    </button>
+    <button class="ftab" onclick="filterPt('yellow',this)" style="color:var(--yellow)">
+      <span class="fdot" style="background:var(--yellow)"></span>Attenzione <span class="cnt" style="background:var(--yellow-bg);color:var(--yellow)">3</span>
+    </button>
+    <button class="ftab" onclick="filterPt('green',this)">
+      <span class="fdot" style="background:var(--green)"></span>Stabili <span class="cnt">3</span>
+    </button>
+  </div>
+
+  <div class="pt-grid" id="pt-grid"></div>
+</div>
+
+<!-- ==================== VISTA 2: PATIENT DETAIL ==================== -->
+<div class="view" id="view-detail">
+  <button class="back-btn" onclick="goWard()">
+    <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M8.5 10.5L4.5 6.5L8.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Panoramica Reparto
+  </button>
+
+  <div class="det-header" id="det-header"></div>
+
+  <!-- VITALS GRID -->
+  <div class="vgrid">
+
+    <!-- CARD 1: Cuore & SpO2 -->
+    <div class="vcell">
+      <div class="vc-head">
+        <span class="vc-title">❤️ Cuore &amp; Ossigeno</span>
+        <span class="vstatus ok" id="vs-heart">Normale</span>
+      </div>
+      <div class="dual-sp">
+        <div>
+          <div class="sp-label">Freq. Cardiaca</div>
+          <div style="margin-bottom:5px">
+            <span class="sp-num" style="color:var(--red)" id="d-hr">78</span>
+            <span class="sp-unit">bpm</span>
+          </div>
+          <div class="spark-wrap"><svg id="sk-hr" viewBox="0 0 100 44" preserveAspectRatio="none"></svg></div>
+        </div>
+        <div>
+          <div class="sp-label">SpO₂</div>
+          <div style="margin-bottom:5px">
+            <span class="sp-num" style="color:var(--blue)" id="d-spo2">97</span>
+            <span class="sp-unit">%</span>
+          </div>
+          <div class="spark-wrap"><svg id="sk-spo2" viewBox="0 0 100 44" preserveAspectRatio="none"></svg></div>
+        </div>
+      </div>
+      <div class="sp-footnote">Ultima ora · campionamento 1 min</div>
+    </div>
+
+    <!-- CARD 2: Pressione arteriosa -->
+    <div class="vcell">
+      <div class="vc-head">
+        <span class="vc-title">🩺 Pressione Arteriosa</span>
+        <span class="vstatus warn" id="vs-bp">Elevata</span>
+      </div>
+      <div class="bp-disp">
+        <span class="bp-sys" id="d-sys">138</span>
+        <span class="bp-slash">/</span>
+        <span class="bp-dia" id="d-dia">88</span>
+        <span class="bp-mmhg">&nbsp;mmHg</span>
+      </div>
+      <div class="bp-desc">cNIBP · Stima continua non invasiva</div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-3);margin-bottom:3px">
+        <span>Bassa</span><span>Normale</span><span>Alta</span><span>Critica</span>
+      </div>
+      <div class="bp-bar">
+        <div class="bpr bpr-low"></div>
+        <div class="bpr bpr-norm"></div>
+        <div class="bpr bpr-high"></div>
+        <div class="bpr bpr-crit"></div>
+      </div>
+      <div class="bp-tick"><div class="bp-tick-mark" id="bp-tick" style="left:58%"></div></div>
+      <div class="bp-foot">PP: <span id="d-pp">50</span> mmHg &nbsp;·&nbsp; MAP: <span id="d-map">105</span> mmHg</div>
+    </div>
+
+    <!-- CARD 3: EDA/GSR -->
+    <div class="vcell">
+      <div class="vc-head">
+        <span class="vc-title">⚡ Stress / Sudorazione (EDA)</span>
+        <span class="vstatus warn">2 Picchi/h</span>
+      </div>
+      <div style="font-size:12px;color:var(--text-2);margin-bottom:8px">Attività Elettrodermica · Indicatore dolore/stress</div>
+      <div class="gsr-wrap"><svg id="sk-gsr" viewBox="0 0 220 76" preserveAspectRatio="none"></svg></div>
+      <div class="gsr-foot">
+        <span class="peak-dot"></span>Picco anomalo · 14:32
+        <span style="margin-left:auto">Ultimi 30 min</span>
+      </div>
+    </div>
+
+    <!-- CARD 4: IMU / Stato neuromotorio -->
+    <div class="vcell">
+      <div class="vc-head">
+        <span class="vc-title">📡 Stato Neuromotorio / IMU</span>
+        <span class="vstatus ok" id="vs-imu">Stabile</span>
+      </div>
+      <div class="imu-badge rest" id="imu-badge">
+        <span class="imu-ico">🛌</span>
+        <div class="imu-info">
+          <h4>Paziente a riposo</h4>
+          <p>Nessun movimento · Posizione supina stabile</p>
+        </div>
+      </div>
+      <div class="imu-graph"><svg id="sk-imu" viewBox="0 0 220 44" preserveAspectRatio="none"></svg></div>
+      <div class="accel-row">
+        <div class="accel-chip"><div class="accel-ax">Asse X</div><div class="accel-val" id="ac-x">0.02g</div></div>
+        <div class="accel-chip"><div class="accel-ax">Asse Y</div><div class="accel-val" id="ac-y">0.01g</div></div>
+        <div class="accel-chip"><div class="accel-ax">Asse Z</div><div class="accel-val" id="ac-z">1.00g</div></div>
+      </div>
+    </div>
+
+  </div><!-- end vgrid -->
+
+  <!-- FARMACI -->
+  <div class="meds-card">
+    <div class="sec-title">💊 Farmaci prescritti — Turno corrente</div>
+    <div class="med-list">
+      <div class="med-row">
+        <div class="med-ico g">💊</div>
+        <div class="med-info"><h4>Metoprololo 50 mg</h4><p>Orale · ogni 12h · FA paroxistica</p></div>
+        <div class="med-time"><div class="mt-t" style="color:var(--green)">08:00 ✓</div><div class="mt-s">Somministrato</div></div>
+      </div>
+      <div class="med-row">
+        <div class="med-ico y">💉</div>
+        <div class="med-info"><h4>Enoxaparina 4000 UI</h4><p>S.c. addome · ogni 24h · Profilassi TEV</p></div>
+        <div class="med-time"><div class="mt-t" style="color:var(--yellow)">20:00</div><div class="mt-s">In programma</div></div>
+      </div>
+      <div class="med-row active">
+        <div class="med-ico b">💊</div>
+        <div class="med-info"><h4>Ramipril 5 mg</h4><p>Orale · dose serale · ACE-inibitore</p></div>
+        <div class="med-time"><div class="mt-t" style="color:var(--blue)">18:00</div><div class="mt-s" style="color:var(--blue)">⚠ Da confermare</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NFC WIDGET -->
+  <div class="nfc-card">
+    <!-- IDLE -->
+    <div class="nfc-zone show" id="nfc-idle">
+      <div class="nfc-orbit">
+        <div class="nfc-core" style="background:var(--blue-bg);border:2px solid var(--blue-border)">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <rect x="5" y="3" width="16" height="20" rx="3" stroke="#3B82F6" stroke-width="1.5"/>
+            <line x1="9" y1="8" x2="17" y2="8" stroke="#3B82F6" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="9" y1="12" x2="17" y2="12" stroke="#3B82F6" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="9" y1="16" x2="14" y2="16" stroke="#3B82F6" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="nfc-h">Conferma Somministrazione</div>
+      <div class="nfc-sub">Avvicina il tablet al braccialetto E.V.A. del paziente<br>per verificare l'identità prima della somministrazione di <strong>Ramipril 5 mg</strong></div>
+      <button class="nbtn primary" onclick="nfcScan()">Avvia scansione NFC</button>
+    </div>
+
+    <!-- SCANNING -->
+    <div class="nfc-zone" id="nfc-scan">
+      <div class="nfc-orbit">
+        <div class="nfc-core" style="background:var(--blue-bg);border:2px solid var(--blue)">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <path d="M7.5 13C7.5 9.96 9.96 7.5 13 7.5" stroke="#3B82F6" stroke-width="2" stroke-linecap="round"/>
+            <path d="M5 13C5 8.58 8.58 5 13 5" stroke="#3B82F6" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/>
+            <path d="M18.5 13C18.5 16.04 16.04 18.5 13 18.5" stroke="#3B82F6" stroke-width="2" stroke-linecap="round"/>
+            <path d="M21 13C21 17.42 17.42 21 13 21" stroke="#3B82F6" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/>
+            <circle cx="13" cy="13" r="2.2" fill="#3B82F6"/>
+          </svg>
+        </div>
+        <div class="nfc-ring r1" style="border-color:var(--blue)"></div>
+        <div class="nfc-ring r2" style="border-color:var(--blue)"></div>
+        <div class="nfc-ring r3" style="border-color:var(--blue)"></div>
+      </div>
+      <div class="nfc-h" style="color:var(--blue)">In attesa di scansione NFC...</div>
+      <div class="nfc-sub">Avvicina il braccialetto E.V.A. al tablet<br><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-3)">ID atteso: EVA-3B-12 · Letto 12</span></div>
+      <button class="nbtn ghost" onclick="nfcOk()">Simula lettura bracciale →</button>
+    </div>
+
+    <!-- CONFIRMED -->
+    <div class="nfc-zone" id="nfc-ok">
+      <div class="confirmed-ico">✓</div>
+      <div class="nfc-h" style="color:var(--green)">Identità Verificata</div>
+      <div class="nfc-sub">Bracciale EVA-3B-12 · Verifica alle <span id="nfc-ts" style="font-family:'IBM Plex Mono',monospace"></span><br>Somministrazione di <strong>Ramipril 5 mg</strong> autorizzata</div>
+      <button class="nbtn success" onclick="nfcReset()" style="margin-right:8px">Conferma somministrazione</button>
+      <button class="nbtn ghost" onclick="nfcReset()" style="margin-top:8px">Annulla</button>
+    </div>
+  </div>
+
+</div><!-- end view-detail -->
+</main>
+
+<script>
+// ===== DATA =====
+const PTS = [
+  {id:'P001',name:'Giuseppe Ferretti',age:72,bed:'3',cews:8,st:'red',hr:118,spo2:91,sys:158,dia:96,temp:38.4,upd:'12s'},
+  {id:'P002',name:'Maria Conti',age:65,bed:'7',cews:7,st:'red',hr:124,spo2:89,sys:162,dia:102,temp:38.8,upd:'8s'},
+  {id:'P003',name:'Franco Bianchi',age:58,bed:'11',cews:5,st:'yellow',hr:95,spo2:94,sys:148,dia:88,temp:37.2,upd:'15s'},
+  {id:'P004',name:'Anna Ricci',age:49,bed:'12',cews:4,st:'yellow',hr:90,spo2:95,sys:138,dia:88,temp:37.1,upd:'10s'},
+  {id:'P005',name:'Roberto Marini',age:81,bed:'2',cews:4,st:'yellow',hr:88,spo2:95,sys:150,dia:92,temp:37.5,upd:'20s'},
+  {id:'P006',name:'Carla Esposito',age:55,bed:'5',cews:1,st:'green',hr:72,spo2:98,sys:122,dia:78,temp:36.8,upd:'18s'},
+  {id:'P007',name:'Luca Moretti',age:63,bed:'8',cews:2,st:'green',hr:68,spo2:97,sys:128,dia:82,temp:36.7,upd:'22s'},
+  {id:'P008',name:'Sofia Lombardi',age:44,bed:'14',cews:1,st:'green',hr:74,spo2:99,sys:118,dia:74,temp:36.6,upd:'11s'},
+];
+const SLBL = {red:'Emergenza',yellow:'Attenzione',green:'Stabile'};
+
+// ===== CLOCK =====
+function tick(){
+  const n=new Date();
+  document.getElementById('clock').textContent=
+    String(n.getHours()).padStart(2,'0')+':'+
+    String(n.getMinutes()).padStart(2,'0')+':'+
+    String(n.getSeconds()).padStart(2,'0');
+}
+setInterval(tick,1000); tick();
+
+// ===== THEME =====
+function toggleTheme(){
+  const h=document.documentElement;
+  const d=h.getAttribute('data-theme')==='dark';
+  h.setAttribute('data-theme',d?'light':'dark');
+  document.getElementById('theme-ico').textContent=d?'🌙':'☀️';
+}
+
+// ===== RENDER CARDS =====
+function renderCards(f){
+  const g=document.getElementById('pt-grid'); g.innerHTML='';
+  (f==='all'?PTS:PTS.filter(p=>p.st===f)).forEach(p=>{
+    const c=document.createElement('div');
+    c.className='pt-card s-'+p.st;
+    c.onclick=()=>showDetail(p);
+    const hrC=p.hr>100?'var(--red)':p.hr<50?'var(--blue)':'var(--text-1)';
+    const spC=p.spo2<94?'var(--red)':p.spo2<96?'var(--yellow)':'var(--green)';
+    const tC=p.temp>38?'var(--red)':p.temp>37.5?'var(--yellow)':'var(--text-1)';
+    c.innerHTML=`
+      <div class="card-top">
+        <div>
+          <div class="card-bedid">Letto ${p.bed} · ${p.id}</div>
+          <div class="card-name">${p.name}</div>
+          <div class="card-age">${p.age} anni</div>
+        </div>
+        <div class="tbadge ${p.st}"><div class="tdot"></div>cEWS ${p.cews}</div>
+      </div>
+      <div class="card-vitals">
+        <div class="mv"><div class="mv-lbl">FC</div><div class="mv-val" style="color:${hrC}">${p.hr}</div><div class="mv-unit">bpm</div></div>
+        <div class="mv"><div class="mv-lbl">SpO₂</div><div class="mv-val" style="color:${spC}">${p.spo2}%</div><div class="mv-unit">sat.</div></div>
+        <div class="mv"><div class="mv-lbl">PA</div><div class="mv-val" style="font-size:11px;line-height:1.5">${p.sys}/${p.dia}</div><div class="mv-unit">mmHg</div></div>
+        <div class="mv"><div class="mv-lbl">Temp</div><div class="mv-val" style="font-size:13px;line-height:1.4;color:${tC}">${p.temp}</div><div class="mv-unit">°C</div></div>
+      </div>
+      <div class="card-foot"><span class="lupd">Aggiornato ${p.upd} fa</span><span class="live-ind">LIVE</span></div>
+    `;
+    g.appendChild(c);
+  });
+}
+
+function filterPt(f,btn){
+  document.querySelectorAll('.ftab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  renderCards(f);
+}
+
+// ===== SHOW DETAIL =====
+function showDetail(p){
+  document.getElementById('view-ward').classList.remove('active');
+  const dv=document.getElementById('view-detail');
+  dv.classList.add('active');
+  dv.classList.add('view-enter');
+  setTimeout(()=>dv.classList.remove('view-enter'),300);
+
+  const ini=p.name.split(' ').map(n=>n[0]).join('').slice(0,2);
+  document.getElementById('det-header').innerHTML=`
+    <div class="dh-left">
+      <div class="pt-avatar">${ini}</div>
+      <div>
+        <div class="det-name">${p.name}</div>
+        <div class="det-meta">
+          <span class="mchip">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="4.5" r="1.8" stroke="currentColor" stroke-width="1.1"/><path d="M2 10.5c0-2.2 1.8-3.5 4-3.5s4 1.3 4 3.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+            ${p.age} anni
+          </span>
+          <span class="mchip">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="2" width="10" height="8.5" rx="1.5" stroke="currentColor" stroke-width="1.1"/><path d="M3.5 2V1M8.5 2V1M1 5h10" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+            Letto ${p.bed}
+          </span>
+          <span class="mchip">${p.id}</span>
+          <span class="nfctag">
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style="opacity:.7"><path d="M3 5C3 3.9 3.9 3 5 3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><path d="M1.5 5C1.5 3.07 3.07 1.5 5 1.5" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity=".5"/><path d="M7 5C7 6.1 6.1 7 5 7" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><path d="M8.5 5C8.5 6.93 6.93 8.5 5 8.5" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity=".5"/><circle cx="5" cy="5" r=".9" fill="currentColor"/></svg>
+            EVA-3B-${p.bed.padStart(2,'0')}
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="triage-lg ${p.st}">
+      <div class="triage-sub">cEWS</div>
+      <div class="triage-num">${p.cews}</div>
+      <div class="triage-txt">${SLBL[p.st]}</div>
+    </div>
+  `;
+
+  document.getElementById('d-hr').textContent=p.hr;
+  document.getElementById('d-spo2').textContent=p.spo2;
+  document.getElementById('d-sys').textContent=p.sys;
+  document.getElementById('d-dia').textContent=p.dia;
+  const pp=p.sys-p.dia;
+  const map=Math.round(p.dia+pp/3);
+  document.getElementById('d-pp').textContent=pp;
+  document.getElementById('d-map').textContent=map;
+
+  // BP tick position (rough % along bar)
+  const bpNorm=p.sys>=90&&p.sys<=120;
+  const bpHigh=p.sys>120&&p.sys<=140;
+  const bpCrit=p.sys>160;
+  const tickPct=bpCrit?'85%':bpHigh?'65%':bpNorm?'40%':'15%';
+  document.getElementById('bp-tick').style.left=tickPct;
+
+  // Heart status
+  const hWarn=p.hr>100||p.hr<50||p.spo2<94;
+  const hCrit=p.hr>120||p.spo2<90;
+  document.getElementById('vs-heart').className='vstatus '+(hCrit?'crit':hWarn?'warn':'ok');
+  document.getElementById('vs-heart').textContent=hCrit?'Critico':hWarn?'Attenzione':'Normale';
+  document.getElementById('vs-bp').className='vstatus '+(bpCrit?'crit':bpHigh?'warn':'ok');
+  document.getElementById('vs-bp').textContent=bpCrit?'Critica':bpHigh?'Elevata':'Normale';
+
+  // Sparklines
+  drawSpark('sk-hr',genHistory(p.hr,60,7),'#EF4444',45,135);
+  drawSpark('sk-spo2',genHistory(p.spo2,60,1.2),'#3B82F6',85,100);
+  drawGSR();
+  drawIMU();
+  nfcReset();
+  window.scrollTo(0,0);
+}
+
+function goWard(){
+  document.getElementById('view-ward').classList.add('active');
+  document.getElementById('view-detail').classList.remove('active');
+}
+
+// ===== SPARKLINES =====
+function genHistory(base,n,v){
+  const a=[];let c=base;
+  for(let i=0;i<n;i++){c+=((Math.random()-.5)*v*2);c=Math.max(base-v*3,Math.min(base+v*3,c));a.push(c);}
+  return a;
+}
+
+function drawSpark(id,data,col,minV,maxV){
+  const svg=document.getElementById(id);if(!svg)return;
+  const W=100,H=44,P=2,range=maxV-minV;
+  const pts=data.map((v,i)=>{
+    const x=P+(i/(data.length-1))*(W-P*2);
+    const y=H-P-((v-minV)/range)*(H-P*2);
+    return x.toFixed(1)+','+y.toFixed(1);
+  });
+  const fill=`${P},${H-P} `+pts.join(' ')+` ${W-P},${H-P}`;
+  const lx=pts[pts.length-1].split(',')[0];
+  const ly=pts[pts.length-1].split(',')[1];
+  svg.innerHTML=`
+    <defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${col}" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="${col}" stop-opacity="0"/>
+    </linearGradient></defs>
+    <polygon points="${fill}" fill="url(#g${id})"/>
+    <polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${lx}" cy="${ly}" r="2.5" fill="${col}"/>
+  `;
+}
+
+function drawGSR(){
+  const svg=document.getElementById('sk-gsr');if(!svg)return;
+  const W=220,H=76;
+  const d=[];
+  for(let i=0;i<W;i++){
+    let v=28+Math.sin(i*.04)*4+((Math.random()-.5)*3.5);
+    if(i>55&&i<68)v+=(i-55)*2.8;
+    if(i>68&&i<81)v+=(81-i)*2.8;
+    if(i>150&&i<161)v+=(i-150)*2.2;
+    if(i>161&&i<172)v+=(172-i)*2.2;
+    d.push(Math.min(72,v));
+  }
+  const mn=22,mx=72;
+  const pts=d.map((v,i)=>{
+    const x=(i/(d.length-1))*W;
+    const y=H-((v-mn)/(mx-mn))*(H-6)-3;
+    return x.toFixed(1)+','+y.toFixed(1);
+  });
+  const fill=`0,${H} `+pts.join(' ')+` ${W},${H}`;
+  svg.innerHTML=`
+    <defs><linearGradient id="ggsr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </linearGradient></defs>
+    <polygon points="${fill}" fill="url(#ggsr)"/>
+    <polyline points="${pts.join(' ')}" fill="none" stroke="#F59E0B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="58" y1="0" x2="58" y2="${H}" stroke="#F59E0B" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+    <line x1="153" y1="0" x2="153" y2="${H}" stroke="#F59E0B" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+  `;
+}
+
+function drawIMU(){
+  const svg=document.getElementById('sk-imu');if(!svg)return;
+  const W=220,H=44,c=H/2;
+  const d=[];
+  for(let i=0;i<W;i++)d.push((Math.random()-.5)*5+Math.sin(i*.08)*2.5);
+  const pts=d.map((v,i)=>((i/(d.length-1))*W).toFixed(1)+','+(c+v).toFixed(1));
+  svg.innerHTML=`
+    <line x1="0" y1="${c}" x2="${W}" y2="${c}" stroke="rgba(148,163,184,0.2)" stroke-width="0.8"/>
+    <polyline points="${pts.join(' ')}" fill="none" stroke="#3B82F6" stroke-width="1.3" opacity="0.75" stroke-linecap="round" stroke-linejoin="round"/>
+  `;
+}
+
+// ===== NFC =====
+function nfcScan(){
+  document.getElementById('nfc-idle').classList.remove('show');
+  document.getElementById('nfc-scan').classList.add('show');
+}
+function nfcOk(){
+  document.getElementById('nfc-scan').classList.remove('show');
+  document.getElementById('nfc-ok').classList.add('show');
+  const n=new Date();
+  document.getElementById('nfc-ts').textContent=
+    String(n.getHours()).padStart(2,'0')+':'+
+    String(n.getMinutes()).padStart(2,'0')+':'+
+    String(n.getSeconds()).padStart(2,'0');
+}
+function nfcReset(){
+  ['nfc-scan','nfc-ok'].forEach(id=>document.getElementById(id).classList.remove('show'));
+  document.getElementById('nfc-idle').classList.add('show');
+}
+
+// ===== INIT =====
+renderCards('all');
+</script>
+</body>
+</html>
